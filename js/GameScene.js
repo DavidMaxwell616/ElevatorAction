@@ -49,9 +49,11 @@ export class GameScene extends GameplayScene {
             for (const action of ["open", "close"]) {
                 const key = `door-${color}-${action}`;
                 if (this.anims.exists(key)) continue;
-                const frames = this.anims.generateFrameNumbers("doors", {start, end: start + 4});
-                this.anims.create({key, frames: action === "close" ? frames.reverse() : frames,
-                    frameRate: 15, repeat: 0});
+                const frames = this.anims.generateFrameNumbers("doors", { start, end: start + 4 });
+                this.anims.create({
+                    key, frames: action === "close" ? frames.reverse() : frames,
+                    frameRate: 15, repeat: 0
+                });
             }
         }
         prepareFloorTexture(this, data);
@@ -249,12 +251,6 @@ export class GameScene extends GameplayScene {
         const start = new Phaser.Math.Vector2(4 * scale, 53 * scale);
         const target = new Phaser.Math.Vector2(113 * scale, 105 * scale);
 
-        // Hide the hook and rope baked into the reference background.
-        const cover = this.add.graphics().setDepth(2);
-        cover.lineStyle(Math.max(4, 2 * scale), 0x504f50, 1);
-        cover.lineBetween(start.x, start.y, target.x - (2 * scale), target.y);
-        cover.fillStyle(0x504f50, 1);
-        cover.fillCircle(30 * scale, 68 * scale, 9 * scale);
 
         const rope = this.add.graphics().setDepth(3);
         const hookShape = this.add.graphics();
@@ -262,14 +258,10 @@ export class GameScene extends GameplayScene {
 
         hookShape.lineStyle(Math.max(2, scale), 0xd9dde0, 1);
         hookShape.beginPath();
-        hookShape.arc(
-            0,
-            0,
-            hookSize,
-            -Math.PI / 3,
-            Math.PI / 3,
-            true
-        );
+        hookShape.moveTo(hookSize, -hookSize);
+        hookShape.lineTo(-hookSize, -hookSize);
+        hookShape.lineTo(-hookSize, hookSize);
+        hookShape.lineTo(hookSize, hookSize);
         hookShape.strokePath();
         hookShape.lineBetween(-hookSize * 1.6, 0, -hookSize, 0);
 
@@ -407,7 +399,7 @@ export class GameScene extends GameplayScene {
                                 this.player.body.reset(
                                     this.player.x,
                                     closestFloorY + walkingSurfaceOffset
-                                        - playerFeetOffset
+                                    - playerFeetOffset
                                 );
                                 const alignedElevatorY = closestFloorY
                                     + this.elevatorSnapOffset

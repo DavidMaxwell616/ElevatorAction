@@ -29,6 +29,21 @@ function sprite(x = 0, y = 0, _texture, frame = 0) {
     };
 }
 
+test("file carrying uses posture animations for three seconds then returns to normal", () => {
+    const scene = new GameplayScene();
+    scene.time = {now: 6000};
+    scene.playerCarryingFileUntil = 9000;
+    assert.equal(scene.playerGroundAnimation(false), "player-with-file-idle");
+    assert.equal(scene.playerGroundAnimation(true), "player-with-file-walk");
+    scene.playerCrouching = true;
+    assert.equal(scene.playerGroundAnimation(false), "player-with-file-crouch");
+    scene.time.now = 9000;
+    assert.equal(scene.playerGroundAnimation(false), "player-crouch");
+    scene.playerCrouching = false;
+    assert.equal(scene.playerGroundAnimation(true), "player-walk");
+    assert.equal(scene.playerGroundAnimation(false), "player-idle");
+});
+
 function spawnScene() {
     const scene = {
         playerReady: true, playerDead: false, player: {x: 129}, playerFloorY: 197,
@@ -482,6 +497,7 @@ test("all seven escalators support both directions, facing, and exact floor land
                 const from = direction > 0 ? route.top : route.bottom;
                 const to = direction > 0 ? route.bottom : route.top;
                 const scene = new GameplayScene();
+                scene.time = {now: 0};
                 scene.mapScale = scale;
                 scene.playerFloorY = from.floorY * scale;
                 scene.player = Object.assign(sprite(from.x * scale, (from.floorY - 11) * scale), {
@@ -494,7 +510,7 @@ test("all seven escalators support both directions, facing, and exact floor land
                 assert.equal(scene.player.flipX, to.x > from.x);
                 const duration = scene.playerEscalator.duration;
                 scene.updatePlayerEscalator(duration / 2);
-                const xOffset = direction > 0 && to.x > from.x ? 20 : 0;
+                const xOffset = route.top.x === 18 ? 10 : 0;
                 assert.ok(Math.abs(scene.player.x - ((from.x + to.x) / 2 * scale + xOffset)) < 1e-8);
                 scene.updatePlayerEscalator(duration / 2);
                 assert.equal(scene.playerEscalator, null);

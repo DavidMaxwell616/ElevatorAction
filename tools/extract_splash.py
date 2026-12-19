@@ -41,7 +41,7 @@ def main():
         ("elevator-title", "splash-elevator.png", 65, 56),
         ("action-title", "splash-action.png", 49, 93),
     ]:
-        reference = Image.open(ROOT / "assets/images" / filename).convert("RGBA")
+        reference = Image.open(OUTPUT / filename).convert("RGBA")
         groups[name] = {
             (left + x, top + y): reference.getpixel((x, y))[:3]
             for y in range(reference.height)

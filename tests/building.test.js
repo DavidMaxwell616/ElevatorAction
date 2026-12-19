@@ -73,6 +73,7 @@ test("red room hides Otto, awards its file once, and forces exit after five seco
     building.updateRoom(5999, false);
     assert.ok(building.room);
     building.updateRoom(6000, false);
+    assert.equal(scene.playerCarryingFileUntil, 9000);
     assert.equal(building.room, null);
     assert.equal(scene.player.visible, true);
     assert.equal(scene.player.body.enable, true);

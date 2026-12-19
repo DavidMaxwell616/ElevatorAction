@@ -13,6 +13,7 @@ export class GameplayScene extends Phaser.Scene {
         this.score = data.score ?? 0;
         this.layoutSeed = data.layoutSeed ?? Math.floor(Math.random() * 0x100000000);
         this.collectedFiles = new Set(data.collectedFiles ?? []);
+        this.playerCarryingFileUntil = 0;
     }
 
     initializeCombat() {
@@ -43,8 +44,7 @@ export class GameplayScene extends Phaser.Scene {
         this.input.keyboard.addCapture([Phaser.Input.Keyboard.KeyCodes.X]);
         this.hitBounds = new Map();
         this.hud = this.add.text(8, 8, "", {
-            fontFamily: GAME_FONT, fontSize: "8px", color: "#ffffff",
-            backgroundColor: "#000000"
+            fontFamily: GAME_FONT, fontSize: "8px", color: "#ffffff"
         }).setPadding(5).setScrollFactor(0).setDepth(30);
         this.building = new BuildingSystem(this);
         this.updateHud();
@@ -317,7 +317,7 @@ export class GameplayScene extends Phaser.Scene {
             : `GAME OVER\nSCORE ${this.score}\nPress R to retry`;
         this.add.text(this.scale.width / 2, this.scale.height / 2, message, {
             fontFamily: GAME_FONT, fontSize: "16px", color: "#ffffff",
-            backgroundColor: "#000000", align: "center"
+            align: "center"
         }).setPadding(16).setOrigin(0.5).setScrollFactor(0).setDepth(40);
         if (this.lives > 0) {
             this.player.once("animationcomplete-player-die", () => this.scene.restart({
@@ -359,18 +359,25 @@ export class GameplayScene extends Phaser.Scene {
         // Frames 5 and 6 are shorter than the standing sprite; anchor their
         // visible feet to the slope instead of letting them float above it.
         const feetOffset = trip.direction > 0 ? 7 : 8;
-        const xOffset = trip.direction > 0 && trip.to.x > trip.from.x ? 20 : 0;
+        const onLeftEscalator = Math.max(trip.from.x, trip.to.x) < 129;
+        const xOffset = onLeftEscalator ? 10 : 0;
         this.player.body.reset(x * this.mapScale + xOffset, this.playerFloorY + (2 - feetOffset) * this.mapScale);
         if (trip.progress === 1) {
             this.playerEscalator = null;
             this.player.body.reset(trip.to.x * this.mapScale, this.playerFloorY - 11 * this.mapScale);
-            this.player.play("player-idle");
+            this.player.play(this.playerGroundAnimation(false));
         }
     }
 
     roofAt(x, feet) {
         return this.elevators.find(elevator => Math.abs(x - elevator.x) <= 11 * this.mapScale
             && Math.abs(feet - (elevator.y - elevator.displayHeight / 2)) <= 2 * this.mapScale) ?? null;
+    }
+
+    playerGroundAnimation(moving) {
+        const prefix = this.time.now < (this.playerCarryingFileUntil ?? 0)
+            ? "player-with-file" : "player";
+        return `${prefix}-${this.playerCrouching ? "crouch" : moving ? "walk" : "idle"}`;
     }
 
     updatePlayer(seconds) {
@@ -470,8 +477,7 @@ export class GameplayScene extends Phaser.Scene {
             if (this.player.y > this.worldHeight - 16 * scale) this.killPlayer();
         } else {
             const movedHorizontally = Math.abs(this.player.x - previousX) > 0.001;
-            this.player.play(this.playerCrouching ? "player-crouch"
-                : movedHorizontally ? "player-walk" : "player-idle", true);
+            this.player.play(this.playerGroundAnimation(movedHorizontally), true);
         }
         this.player.body.reset(this.player.x, this.player.y);
         this.updatePlayerCombat();

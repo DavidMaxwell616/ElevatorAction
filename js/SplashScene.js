@@ -1,23 +1,27 @@
 import { ACTION_LETTER_EDGES, INTRO_DURATION, actionLetterVisible, elevatorLetterY } from "./IntroSequence.js";
 
+const SPLASH_TEXT = {
+    "player-label": "PLAYER-1",
+    "high-score-label": "HI-SCORE",
+    "player-score": "000000",
+    "high-score": "000000",
+    copyright: "© TAITO CORP. MCMLXXXIII",
+    credits: "CREDIT-0"
+};
+
 export class SplashScene extends Phaser.Scene {
     constructor() {
         super({ key: "SplashScene" });
     }
 
     preload() {
-        this.load.spritesheet("splash-elevator-title", "assets/images/splash-elevator.png", {
+        this.load.bitmapFont("splash-font", "assets/fonts/press-start-2p.png", "assets/fonts/press-start-2p.fnt");
+        this.load.spritesheet("splash-elevator-title", "assets/images/splash/splash-elevator.png", {
             frameWidth: 16,
             frameHeight: 32
         });
         // ACTION has variable-width letters; create their frames from the PNG below.
-        this.load.image("splash-action-title", "assets/images/splash-action.png");
-        this.load.once("filecomplete-json-splash-layout", (_key, _type, layout) => {
-            layout.parts.forEach(({ name }) => {
-                if (name === "elevator-title" || name === "action-title") return;
-                this.load.svg(`splash-${name}`, `assets/images/splash/${name}.svg`);
-            });
-        });
+        this.load.image("splash-action-title", "assets/images/splash/splash-action.png");
         this.load.json("splash-layout", "assets/images/splash/layout.json");
     }
 
@@ -30,9 +34,9 @@ export class SplashScene extends Phaser.Scene {
         this.introDetails = [];
         layout.parts.forEach(({ name, x, y, height }) => {
             const key = `splash-${name}`;
-            const texture = this.textures.get(key);
-            texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
             if (name === "elevator-title" || name === "action-title") {
+                const texture = this.textures.get(key);
+                texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
                 const edges = name === "elevator-title"
                     ? Array.from({length: 9}, (_, index) => index * 16) : ACTION_LETTER_EDGES;
                 for (let index = 0; index < edges.length - 1; index++) {
@@ -45,7 +49,9 @@ export class SplashScene extends Phaser.Scene {
                     this.introLetters.push({letter, index, y, elevator: name === "elevator-title"});
                 }
             } else {
-                const part = this.add.image(x, y, key).setOrigin(0, 0);
+                const part = this.add.bitmapText(x, y, "splash-font", SPLASH_TEXT[name] ?? "", 8)
+                    .setOrigin(0, 0);
+                part.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
                 splash.add(part);
                 if (name !== "copyright") this.introDetails.push(part);
             }
@@ -53,14 +59,15 @@ export class SplashScene extends Phaser.Scene {
         this.update();
 
         const fitSplash = (gameSize) => {
-            const scale = Math.min(
+            const availableScale = Math.min(
                 gameSize.width / layout.width,
                 gameSize.height / layout.height
             );
+            const scale = availableScale >= 1 ? Math.floor(availableScale) : availableScale;
             splash.setScale(scale);
             splash.setPosition(
-                (gameSize.width - layout.width * scale) / 2,
-                (gameSize.height - layout.height * scale) / 2
+                Math.round((gameSize.width - layout.width * scale) / 2),
+                Math.round((gameSize.height - layout.height * scale) / 2)
             );
         };
 

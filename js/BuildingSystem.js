@@ -46,6 +46,8 @@ export function prepareBackgroundTexture(scene, layout) {
     context.drawImage(source, 0, 0);
     clearBakedDoors(context, layout, false);
     blackenBackdrop(context);
+    // Remove the stray brown/gray pixels baked into the sky below the entry rope.
+    context.clearRect(26, 70, 8, 7);
     if (scene.textures.exists("level-background")) scene.textures.remove("level-background");
     scene.textures.addCanvas("level-background", canvas);
 }
@@ -96,10 +98,10 @@ export class BuildingSystem {
         this.shade = scene.add.graphics().setDepth(8);
         this.cables = scene.add.graphics().setDepth(3);
         this.exitSign = scene.add.text(0, 0, "EXIT ↓", {
-            fontFamily: GAME_FONT, fontSize: "8px", color: "#ffdd55", backgroundColor: "#000000"
+            fontFamily: GAME_FONT, fontSize: "8px", color: "#ffdd55"
         }).setOrigin(0.5).setDepth(9);
         this.notice = scene.add.text(8, 54, "", {
-            fontFamily: GAME_FONT, fontSize: "8px", color: "#ffdd55", backgroundColor: "#000000"
+            fontFamily: GAME_FONT, fontSize: "8px", color: "#ffdd55"
         }).setPadding(4).setScrollFactor(0).setDepth(30).setVisible(false);
         for (const door of scene.doors) {
             const location = door.getData("mapLocation");
@@ -156,7 +158,8 @@ export class BuildingSystem {
             s.player.setVisible(true);
             s.player.body.enable = true;
             s.player.body.reset(door.x, s.playerFloorY - 11 * s.mapScale);
-            s.player.play("player-idle");
+            s.playerCarryingFileUntil = now + 3000;
+            s.player.play("player-with-file-idle");
             this.notice.setVisible(false);
         } else {
             this.notice.setText(`FILE SECURED — EXIT IN ${Math.ceil((this.room.until - now) / 1000)}s · Up/Down: leave`)
